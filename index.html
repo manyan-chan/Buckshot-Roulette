@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUCKSHOT ROULETTE</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23141714'/%3E%3Crect x='9' y='4' width='14' height='17' rx='2' fill='%23c9342c'/%3E%3Crect x='8' y='21' width='16' height='7' rx='1' fill='%23c79b3b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- CRT & Flash Overlays -->
+  <div id="crt-overlay" aria-hidden="true"></div>
+  <div id="flash-overlay" aria-hidden="true"></div>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="game-brand" data-i18n="brand">BUCKSHOT // 12-GAUGE</span>
+        <span id="round-indicator" class="badge badge-round">ROUND 1 / 3</span>
+        <span id="sudden-death-banner" class="badge badge-danger hidden" data-i18n="suddenDeathActive">SUDDEN DEATH ACTIVE</span>
+      </div>
+      <div class="top-bar-right">
+        <button id="lang-btn" class="hud-btn" type="button" aria-label="Switch Language">繁中 / EN</button>
+        <button id="mute-btn" class="hud-btn" type="button" aria-label="Toggle Audio">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path class="sound-waves" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="mute-label">SOUND: ON</span>
+        </button>
+        <button id="rules-btn" class="hud-btn hud-btn-help" type="button" aria-label="Rules and Items">?</button>
+      </div>
+    </header>
+
+    <!-- Main Table -->
+    <main class="table-layout">
+      <!-- DEALER ZONE (TOP) -->
+      <section id="dealer-zone" class="combatant-zone dealer-zone" aria-label="Dealer Area">
+        <div class="combatant-header">
+          <div class="portrait-card">
+            <div id="dealer-portrait" class="dealer-portrait" aria-hidden="true">
+              <svg viewBox="0 0 100 100" class="dealer-svg">
+                <defs>
+                  <radialGradient id="dealerShadow" cx="50%" cy="45%" r="55%">
+                    <stop offset="0%" stop-color="#222620"/>
+                    <stop offset="100%" stop-color="#090a09"/>
+                  </radialGradient>
+                </defs>
+                <rect x="2" y="2" width="96" height="96" rx="4" fill="url(#dealerShadow)" stroke="#353d31" stroke-width="2"/>
+                <!-- Shoulders -->
+                <path d="M14 96 C16 74, 34 68, 50 68 C66 68, 84 74, 86 96 Z" fill="#0d0f0d" stroke="#293026" stroke-width="1.5"/>
+                <!-- Head / Mask -->
+                <path d="M31 44 C31 24, 69 24, 69 44 C69 60, 60 69, 50 69 C40 69, 31 60, 31 44 Z" fill="#171a16" stroke="#4c5746" stroke-width="1.5"/>
+                <!-- Hollow Eyes -->
+                <ellipse cx="41" cy="43" rx="5.5" ry="4" fill="#050605"/>
+                <ellipse cx="59" cy="43" rx="5.5" ry="4" fill="#050605"/>
+                <circle class="dealer-eye-glow" cx="41" cy="43" r="1.8" fill="#d4a24c"/>
+                <circle class="dealer-eye-glow" cx="59" cy="43" r="1.8" fill="#d4a24c"/>
+                <!-- Grin / Grille -->
+                <path d="M38 56 L62 56" stroke="#5c6655" stroke-width="1.5"/>
+                <line x1="42" y1="53" x2="42" y2="59" stroke="#5c6655" stroke-width="1.2"/>
+                <line x1="47" y1="53" x2="47" y2="59" stroke="#5c6655" stroke-width="1.2"/>
+                <line x1="53" y1="53" x2="53" y2="59" stroke="#5c6655" stroke-width="1.2"/>
+                <line x1="58" y1="53" x2="58" y2="59" stroke="#5c6655" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="combatant-meta">
+              <div class="combatant-name-row">
+                <span class="combatant-name" data-i18n="dealerName">DEALER</span>
+                <span id="dealer-cuffed-badge" class="status-tag status-cuffed hidden" data-i18n="cuffed">CUFFED</span>
+                <span id="dealer-wires-badge" class="status-tag status-wires hidden" data-i18n="wiresCut">WIRES CUT</span>
+              </div>
+              <div id="dealer-hp-bar" class="hp-row" aria-label="Dealer Health"></div>
+            </div>
+          </div>
+
+          <div class="items-panel">
+            <div class="panel-label" data-i18n="dealerHardware">DEALER HARDWARE</div>
+            <div id="dealer-items" class="item-grid" aria-label="Dealer Items"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER TABLE -->
+      <section id="table-zone" class="center-table" aria-label="Shotgun Table">
+        <div class="table-top-strip">
+          <div id="chamber-counter" class="chamber-counter">CHAMBER: 0 / 0</div>
+          <div id="sawed-badge" class="status-tag status-sawed hidden" data-i18n="sawedOffBadge">SAWED OFF (2 DMG)</div>
+          <div id="known-shell-indicator" class="known-shell-pill hidden"></div>
+        </div>
+
+        <div class="stage-row">
+          <!-- Shell Display Tray -->
+          <div id="shell-tray-container" class="shell-tray-container">
+            <div class="tray-label" data-i18n="shellLoader">SHELL LOADER</div>
+            <div id="shell-tray" class="shell-tray" aria-live="polite">
+              <span class="tray-empty-text">STANDBY</span>
+            </div>
+          </div>
+
+          <!-- Shotgun Stage -->
+          <div id="shotgun-stage" class="shotgun-stage">
+            <div id="shotgun-wrapper" class="shotgun-wrapper aim-neutral">
+              <svg id="shotgun-svg" class="shotgun-svg" viewBox="0 0 360 100" aria-label="12-Gauge Shotgun">
+                <!-- Stock -->
+                <path d="M16 56 L78 46 L86 68 L20 82 C13 84, 10 78, 12 71 Z" fill="#3a281d" stroke="#18120e" stroke-width="2"/>
+                <!-- Receiver -->
+                <rect x="76" y="40" width="94" height="26" rx="3" fill="#2b302b" stroke="#535d52" stroke-width="2"/>
+                <rect x="98" y="45" width="38" height="10" rx="1.5" fill="#131613" stroke="#3c443c" stroke-width="1"/>
+                <!-- Trigger Guard & Trigger -->
+                <path d="M90 66 C90 80, 114 80, 114 66" fill="none" stroke="#4d564c" stroke-width="2.5"/>
+                <path d="M101 66 L98 73" stroke="#8b9676" stroke-width="2" stroke-linecap="round"/>
+                <!-- Under-barrel Magazine Tube -->
+                <rect x="170" y="53" width="128" height="10" rx="2" fill="#232723" stroke="#434b42" stroke-width="1.5"/>
+                <!-- Pump Forend -->
+                <rect x="184" y="51" width="54" height="15" rx="3" fill="#463123" stroke="#1b1410" stroke-width="2"/>
+                <line x1="194" y1="52" x2="194" y2="65" stroke="#241811" stroke-width="2"/>
+                <line x1="204" y1="52" x2="204" y2="65" stroke="#241811" stroke-width="2"/>
+                <line x1="214" y1="52" x2="214" y2="65" stroke="#241811" stroke-width="2"/>
+                <line x1="224" y1="52" x2="224" y2="65" stroke="#241811" stroke-width="2"/>
+                <!-- Main Barrel (Base) -->
+                <rect x="170" y="41" width="110" height="11" rx="1.5" fill="#323832" stroke="#5f6b5e" stroke-width="1.5"/>
+                <!-- Detachable Barrel Tip (Hidden when sawed off) -->
+                <g id="barrel-tip">
+                  <rect x="280" y="41" width="60" height="11" rx="1" fill="#2c312c" stroke="#5f6b5e" stroke-width="1.5"/>
+                  <rect x="332" y="37" width="5" height="5" fill="#8b9676"/>
+                  <line x1="280" y1="40" x2="280" y2="53" stroke="#181b18" stroke-width="1.5"/>
+                </g>
+                <!-- Muzzle Flash -->
+                <g id="muzzle-flash-svg" class="muzzle-flash hidden">
+                  <polygon points="340,46 358,28 350,43 360,46 350,50 358,64" fill="#ffdf7a"/>
+                  <polygon points="338,46 352,36 347,46 352,56" fill="#ffffff"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Log / Subtitle Bar -->
+        <div id="action-log" class="action-log" aria-live="polite">
+          <div id="log-primary" class="log-primary">AWAITING LIABILITY WAIVER...</div>
+          <div id="log-secondary" class="log-secondary">SIGN TO ENTER THE BACKROOM.</div>
+        </div>
+      </section>
+
+      <!-- PLAYER ZONE (BOTTOM) -->
+      <section id="player-zone" class="combatant-zone player-zone" aria-label="Player Area">
+        <div class="combatant-header">
+          <div class="combatant-meta player-meta">
+            <div class="combatant-name-row">
+              <span class="combatant-name" data-i18n="playerName">YOU (SUBJECT)</span>
+              <span id="player-cuffed-badge" class="status-tag status-cuffed hidden" data-i18n="cuffed">CUFFED</span>
+              <span id="player-wires-badge" class="status-tag status-wires hidden" data-i18n="wiresCut">WIRES CUT</span>
+            </div>
+            <div id="player-hp-bar" class="hp-row" aria-label="Player Health"></div>
+          </div>
+
+          <div class="items-panel">
+            <div class="panel-label" data-i18n="playerInventory">YOUR INVENTORY (CLICK TO USE)</div>
+            <div id="player-items" class="item-grid" aria-label="Player Items"></div>
+          </div>
+
+          <div class="action-buttons">
+            <button id="shoot-dealer-btn" class="action-btn btn-shoot-dealer" type="button" disabled>
+              <span class="btn-title" data-i18n="shootDealerTitle">SHOOT DEALER</span>
+              <span class="btn-sub" data-i18n="shootDealerSub">TARGET OPPONENT</span>
+            </button>
+            <button id="shoot-self-btn" class="action-btn btn-shoot-self" type="button" disabled>
+              <span class="btn-title" data-i18n="shootSelfTitle">SHOOT SELF</span>
+              <span class="btn-sub" data-i18n="shootSelfSub">BLANK = EXTRA TURN</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE / WAIVER MODAL -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="modal-card waiver-card">
+      <div class="waiver-top-row">
+        <div class="modal-stamp" data-i18n="waiverStamp">INDUSTRIAL SECTOR // 12G</div>
+        <button id="title-lang-btn" class="hud-btn" type="button" aria-label="Switch Language">繁中 / EN</button>
+      </div>
+      <h1 class="modal-title" data-i18n="waiverTitle">BUCKSHOT ROULETTE</h1>
+      <p class="modal-copy" data-i18n="waiverCopy">
+        GENERAL RELEASE OF LIABILITY. Three escalating rounds against the Dealer.
+        Live shells draw blood. Blank shells spare the trigger—and shooting yourself
+        with a blank grants an immediate extra turn.
+      </p>
+      <ul class="waiver-list">
+        <li data-i18n-html="waiverR1"><strong>ROUND 1:</strong> 2 Charges each. Pure odds.</li>
+        <li data-i18n-html="waiverR2"><strong>ROUND 2:</strong> 4 Charges each. 2 items dealt per reload.</li>
+        <li data-i18n-html="waiverR3"><strong>ROUND 3:</strong> 6 Charges each. 4 items per reload. <em>Sudden Death</em> cuts defibrillator wires at &le; 2 HP.</li>
+      </ul>
+      <div class="waiver-actions">
+        <button id="start-game-btn" class="primary-cta" type="button" data-i18n="startGameBtn">SIGN WAIVER &amp; PLAY</button>
+        <button id="title-rules-btn" class="hud-btn waiver-rules-btn" type="button" data-i18n="titleRulesBtn">VIEW FIELD MANUAL &amp; ITEMS (?)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND TRANSITION MODAL -->
+  <div id="round-modal" class="modal-backdrop hidden" aria-live="assertive">
+    <div class="modal-card transition-card">
+      <div class="modal-stamp" data-i18n="roundBriefing">ROUND BRIEFING</div>
+      <h2 id="round-modal-title" class="modal-title">ROUND 1</h2>
+      <p id="round-modal-desc" class="modal-copy"></p>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="modal-card rules-card">
+      <div class="rules-header">
+        <h2 id="rules-modal-title" class="modal-title" data-i18n="rulesTitle">FIELD MANUAL &amp; ITEMS</h2>
+        <button id="close-rules-btn" class="hud-btn" type="button" aria-label="Close Manual" data-i18n="closeRulesBtn">ESC / CLOSE</button>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-block">
+          <h3 data-i18n="coreRulesTitle">CORE RULES</h3>
+          <ul>
+            <li data-i18n-html="rule1">Each load holds 2–8 shells (at least 1 <span class="text-live">LIVE</span> and 1 <span class="text-blank">BLANK</span>).</li>
+            <li data-i18n-html="rule2">Shells are displayed in composition order before being shuffled into the chamber.</li>
+            <li data-i18n-html="rule3">Shooting Opponent passes the turn. Shooting Self with a <span class="text-blank">BLANK</span> gives an extra turn.</li>
+            <li data-i18n-html="rule4">Emptying the chamber immediately reloads and deals items (Rounds 2–3) without resetting HP.</li>
+            <li data-i18n-html="rule5"><strong>Sudden Death (Round 3):</strong> Dropping to &le; 2 HP cuts your defibrillator wires; healing no longer works.</li>
+          </ul>
+        </div>
+        <div class="rule-block">
+          <h3 data-i18n="hardwareTitle">HARDWARE (MAX 8 SLOTS)</h3>
+          <div id="rules-items-list" class="rules-items-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card gameover-card">
+      <div id="gameover-stamp" class="modal-stamp">SESSION TERMINATED</div>
+      <h2 id="gameover-title" class="modal-title">GAME OVER</h2>
+      <p id="gameover-desc" class="modal-copy"></p>
+      <button id="restart-game-btn" class="primary-cta" type="button" data-i18n="playAgainBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
